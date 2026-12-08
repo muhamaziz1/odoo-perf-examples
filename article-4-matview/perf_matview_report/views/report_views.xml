@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="perf_monthly_balance_view_pivot" model="ir.ui.view">
+        <field name="name">perf.monthly.balance.pivot</field>
+        <field name="model">perf.monthly.balance</field>
+        <field name="arch" type="xml">
+            <pivot string="Monthly Balance">
+                <field name="month" interval="month" type="row"/>
+                <field name="company_id" type="col"/>
+                <field name="debit" type="measure"/>
+                <field name="credit" type="measure"/>
+                <field name="balance" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="perf_monthly_balance_view_list" model="ir.ui.view">
+        <field name="name">perf.monthly.balance.list</field>
+        <field name="model">perf.monthly.balance</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="month"/>
+                <field name="company_id"/>
+                <field name="debit" sum="Total"/>
+                <field name="credit" sum="Total"/>
+                <field name="balance" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="perf_monthly_balance_action" model="ir.actions.act_window">
+        <field name="name">Monthly Balance (materialized)</field>
+        <field name="res_model">perf.monthly.balance</field>
+        <field name="view_mode">pivot,list</field>
+    </record>
+
+    <menuitem id="perf_monthly_balance_menu"
+              name="Monthly Balance (materialized)"
+              parent="account.account_reports_management_menu"
+              action="perf_monthly_balance_action"
+              sequence="90"/>
+</odoo>

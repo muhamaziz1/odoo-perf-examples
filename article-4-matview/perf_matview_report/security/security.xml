@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Record rules of account.move.line do NOT apply inside the view's SQL,
+         so the report model needs its own rule. It works because company_id
+         is a real output column of the view. -->
+    <record id="perf_monthly_balance_company_rule" model="ir.rule">
+        <field name="name">Monthly balance report: multi-company</field>
+        <field name="model_id" ref="model_perf_monthly_balance"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>
