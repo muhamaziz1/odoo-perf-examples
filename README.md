@@ -15,7 +15,7 @@ Requires Odoo 18 with the `account` module. No other dependency.
 odoo-bin -d <db> --addons-path=<odoo addons>,<path to>/article-4-matview -i perf_matview_report
 ```
 
-Then open Accounting > Reporting > Management > Monthly Balance (materialized).
+Then open Reporting > Monthly Balance (materialized) in the Invoicing or Accounting app. Access is granted to the Invoicing and Read-only accounting groups, the same two groups that see the standard Reporting menu.
 
 What it demonstrates, and where:
 
@@ -24,6 +24,6 @@ What it demonstrates, and where:
 - `_cron_refresh()`: refreshes without blocking readers. The interval in `data/ir_cron.xml` (15 minutes) is a placeholder: set it from your own measured refresh time and the staleness the owner of the number accepts.
 - `security/security.xml`: the record rule. Rules on `account.move.line` do not apply inside the view, so the report model needs its own.
 
-Tested on Odoo 18.0 Community (fresh database): install, two consecutive upgrades, rebuild after a SELECT change, refresh after new posted entries (value changes only after refresh), and a user restricted to one company seeing only that company's rows. It was not tested on PostgreSQL 16 or later, nor with data volumes near the article's 5 million rows.
+Tested on Odoo 18.0 (fresh database; also with 5,000,000 posted journal lines, see the article): install, two consecutive upgrades, rebuild after a SELECT change, refresh after new posted entries (value changes only after refresh), and a user restricted to one company seeing only that company's rows. It was not tested on PostgreSQL 16 or later, nor with data volumes near the article's 5 million rows.
 
 License: LGPL-3.

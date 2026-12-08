@@ -36,7 +36,8 @@
 
     <menuitem id="perf_monthly_balance_menu"
               name="Monthly Balance (materialized)"
-              parent="account.account_reports_management_menu"
+              parent="account.menu_finance_reports"
+              groups="account.group_account_readonly,account.group_account_invoice"
               action="perf_monthly_balance_action"
               sequence="90"/>
 </odoo>
