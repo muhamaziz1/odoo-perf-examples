@@ -1,0 +1,49 @@
+# Lab: one PostgreSQL primary + one streaming standby on a single machine.
+# Each container gets its own CPUs and memory cap, to approximate two machines.
+# It is still ONE machine: RAM, memory bus and disk are shared. Say so when you
+# quote any number from it.
+#
+# Usage:
+#   export ODOO_DB_PASSWORD=...        # password for the Odoo database role
+#   docker compose up -d primary       # start the primary, load your data into it
+#   docker compose up -d standby       # clones the primary with pg_basebackup, then streams
+#
+# CPU numbers are the Docker VM's CPUs. Adjust cpuset to your machine (docker info: NCPU).
+
+services:
+  primary:
+    image: postgres:16
+    container_name: perf_primary
+    cpuset: "2,3"
+    mem_limit: 3g
+    shm_size: 512m
+    ports: ["5442:5432"]
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: ${ODOO_DB_PASSWORD:?set ODOO_DB_PASSWORD}
+      POSTGRES_DB: postgres
+    volumes:
+      - primary_data:/var/lib/postgresql/data
+      - ../primary/postgresql.replica.conf:/etc/postgresql/replica.conf:ro
+      - ./init-primary.sh:/docker-entrypoint-initdb.d/10-replication.sh:ro
+
+  standby:
+    image: postgres:16
+    container_name: perf_standby
+    cpuset: "4,5"
+    mem_limit: 3g
+    shm_size: 512m
+    ports: ["5443:5432"]
+    depends_on: [primary]
+    environment:
+      PGPASSWORD: ${ODOO_DB_PASSWORD:?set ODOO_DB_PASSWORD}
+    volumes:
+      - standby_data:/var/lib/postgresql/data
+      - ../standby/postgresql.standby.conf:/etc/postgresql/standby.conf:ro
+      - ./start-standby.sh:/start-standby.sh:ro
+    user: postgres
+    entrypoint: ["bash", "/start-standby.sh"]
+
+volumes:
+  primary_data:
+  standby_data:
