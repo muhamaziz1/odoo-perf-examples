@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Record rules of account.move.line do NOT apply to a table filled by SQL,
+         so the read model and the reconciliation lines need their own. -->
+    <record id="perf_partner_month_company_rule" model="ir.rule">
+        <field name="name">Read model: multi-company</field>
+        <field name="model_id" ref="model_perf_partner_month"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="perf_readmodel_recon_line_company_rule" model="ir.rule">
+        <field name="name">Read model reconciliation: multi-company</field>
+        <field name="model_id" ref="model_perf_readmodel_recon_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+</odoo>

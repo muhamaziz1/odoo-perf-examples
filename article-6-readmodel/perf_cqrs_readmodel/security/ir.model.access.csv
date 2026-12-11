@@ -1,0 +1,10 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_perf_partner_month_readonly,perf.partner.month readonly,model_perf_partner_month,account.group_account_readonly,1,0,0,0
+access_perf_partner_month_invoice,perf.partner.month invoicing,model_perf_partner_month,account.group_account_invoice,1,0,0,0
+access_perf_readmodel_dirty_manager,perf.readmodel.dirty manager,model_perf_readmodel_dirty,account.group_account_manager,1,0,0,0
+access_perf_readmodel_recon_run_readonly,perf.readmodel.recon.run readonly,model_perf_readmodel_recon_run,account.group_account_readonly,1,0,0,0
+access_perf_readmodel_recon_run_invoice,perf.readmodel.recon.run invoicing,model_perf_readmodel_recon_run,account.group_account_invoice,1,0,0,0
+access_perf_readmodel_recon_run_manager,perf.readmodel.recon.run manager,model_perf_readmodel_recon_run,account.group_account_manager,1,0,1,0
+access_perf_readmodel_recon_line_readonly,perf.readmodel.recon.line readonly,model_perf_readmodel_recon_line,account.group_account_readonly,1,0,0,0
+access_perf_readmodel_recon_line_invoice,perf.readmodel.recon.line invoicing,model_perf_readmodel_recon_line,account.group_account_invoice,1,0,0,0
+access_perf_readmodel_recon_line_manager,perf.readmodel.recon.line manager,model_perf_readmodel_recon_line,account.group_account_manager,1,0,1,0

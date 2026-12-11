@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- queue = dirty-bucket queue (the module's point).
+         watermark = write_date only: reproduces the delete trap from Article 6. -->
+    <record id="param_sync_mode" model="ir.config_parameter">
+        <field name="key">perf_cqrs_readmodel.sync_mode</field>
+        <field name="value">queue</field>
+    </record>
+</odoo>

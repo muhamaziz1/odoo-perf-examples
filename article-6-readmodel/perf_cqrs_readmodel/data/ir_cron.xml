@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Intervals are placeholders. Choose them from YOUR measured sync time and
+         the staleness the report's owner accepts in writing. -->
+    <record id="cron_sync_read_model" model="ir.cron">
+        <field name="name">Read model: sync queued buckets</field>
+        <field name="model_id" ref="model_perf_partner_month"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_sync()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+    <record id="cron_reconcile_read_model" model="ir.cron">
+        <field name="name">Read model: reconcile against the source</field>
+        <field name="model_id" ref="model_perf_readmodel_recon_run"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_reconcile()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

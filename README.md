@@ -6,6 +6,8 @@ Teaching examples, not production modules. Read the article first: the code show
 | Folder | Article | What it is |
 |---|---|---|
 | `article-4-matview/perf_matview_report` | Part 4: SQL Views and Materialized Views | Odoo 18 module: monthly posted totals per company from a PostgreSQL materialized view, with unique index, refresh cron, record rule and pivot/list menu |
+| `article-5-replica` | Part 5: Read replica | Configuration, a ten-step checklist and a two-container Docker lab (PostgreSQL 16 primary and standby) with the scripts used for the article's numbers. No module: see its README |
+| `article-6-readmodel/perf_cqrs_readmodel` | Part 6: CQRS read model | Odoo 18 module: posted totals per partner, account type and month in a separate table, kept in sync by a dirty-bucket queue and checked by a daily reconciliation. See its README |
 
 ## Article 4 module
 
