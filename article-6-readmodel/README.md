@@ -19,6 +19,18 @@ A second sync mode, `watermark` (system parameter `perf_cqrs_readmodel.sync_mode
 `write_date`, so a bucket that disappears completely is never corrected, not even by a full
 re-sync from 1970. Do not use it for anything else.
 
+## What it looks like
+
+The read model in Odoo (Invoicing or Accounting > Reporting > Read Model (CQRS) > Partner Month):
+
+![Partner Month pivot: posted debit and credit per month and account type](docs/readmodel-pivot.png)
+
+A reconciliation run that caught a journal entry of 555.55 deleted in SQL, which no ORM hook can see:
+
+![Reconciliation run with status MISMATCH and the difference per month and account type](docs/reconciliation-mismatch.png)
+
+Both screenshots come from the article's lab database: Odoo 18, 5,000,000 synthetic journal lines.
+
 ## Install
 
 Requires Odoo 18 with `account`. No other dependency.

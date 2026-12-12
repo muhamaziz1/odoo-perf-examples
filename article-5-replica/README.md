@@ -47,6 +47,20 @@ Index to CQRS*. No Odoo module here: a replica is configuration, not code.
     about may not go through a read-only method (custom controllers and buttons stay on the
     primary).
 
+## What it looks like
+
+An ordinary Journal Items pivot in an Odoo configured with `db_replica_host`. The panel below the
+screenshot summarizes `pg_stat_activity`, sampled every second on both servers while the pivot
+loaded: every active query was on the standby (port 5443), none on the primary.
+
+![Journal Items pivot in Odoo with the active queries sampled during loading: all on the standby](docs/odoo-pivot-on-replica.png)
+
+The same from PostgreSQL during the article's measured runs:
+
+![pg_stat_activity: the report query runs on the standby, the primary has no active query](docs/pg-stat-activity-replica.png)
+
+Lab data: 5,000,000 synthetic journal lines, two PostgreSQL 16 containers on one laptop.
+
 ## The lab
 
 Two PostgreSQL 16 containers on one machine, each with its own CPUs and memory cap.
