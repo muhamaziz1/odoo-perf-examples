@@ -7,7 +7,7 @@ Teaching examples, not production modules. Read the article first: the code show
 |---|---|---|
 | `article-4-matview/perf_matview_report` | Part 4: SQL Views and Materialized Views | Odoo 18 module: monthly posted totals per company from a PostgreSQL materialized view, with unique index, refresh cron, record rule and pivot/list menu |
 | `article-5-replica` | Part 5: Read replica | Configuration, a ten-step checklist and a two-container Docker lab (PostgreSQL 16 primary and standby) with the scripts used for the article's numbers, plus a log reader that estimates how much load a replica would take, before you have one. No module: see its README |
-| `article-6-readmodel/perf_cqrs_readmodel` | Part 6: CQRS read model | **Known defect, do not use: it gives wrong totals when two people post at the same time.** A replacement is being written. See its README |
+| `article-6-readmodel/perf_live_balance` | Part 6: CQRS read model | Odoo 18 module: posted totals per account and month that equal the journal at every moment, report bookmarks ("this is what I sent"), and a list of what changed since. With a concurrency test and a script to measure it on your own data. Replaces `perf_cqrs_readmodel`, which gave wrong totals when two people posted at the same time |
 
 ## Article 4 module
 

@@ -1,0 +1,12 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_report_readonly,live report readonly,model_perf_live_report,account.group_account_readonly,1,0,0,0
+access_report_invoice,live report invoicing,model_perf_live_report,account.group_account_invoice,1,0,0,0
+access_partner_report_readonly,live partner report readonly,model_perf_live_partner_report,account.group_account_readonly,1,0,0,0
+access_partner_report_invoice,live partner report invoicing,model_perf_live_partner_report,account.group_account_invoice,1,0,0,0
+access_change_readonly,live change readonly,model_perf_live_change,account.group_account_readonly,1,0,0,0
+access_change_invoice,live change invoicing,model_perf_live_change,account.group_account_invoice,1,0,0,0
+access_bookmark_readonly,live bookmark readonly,model_perf_live_bookmark,account.group_account_readonly,1,0,0,0
+access_bookmark_invoice,live bookmark invoicing,model_perf_live_bookmark,account.group_account_invoice,1,1,1,0
+access_bookmark_manager,live bookmark manager,model_perf_live_bookmark,account.group_account_manager,1,1,1,1
+access_check_readonly,live check readonly,model_perf_live_check,account.group_account_readonly,1,0,0,0
+access_check_invoice,live check invoicing,model_perf_live_check,account.group_account_invoice,1,0,0,0

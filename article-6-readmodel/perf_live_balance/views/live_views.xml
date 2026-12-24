@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="report_pivot" model="ir.ui.view">
+        <field name="name">perf.live.report.pivot</field>
+        <field name="model">perf.live.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Live Balance" disable_linking="1">
+                <field name="account_type" type="row"/>
+                <field name="month" interval="month" type="col"/>
+                <field name="debit" type="measure"/>
+                <field name="credit" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="report_list" model="ir.ui.view">
+        <field name="name">perf.live.report.list</field>
+        <field name="model">perf.live.report</field>
+        <field name="arch" type="xml">
+            <list string="Live Balance">
+                <field name="month"/>
+                <field name="account_id"/>
+                <field name="debit" sum="Debit"/>
+                <field name="credit" sum="Credit"/>
+                <field name="line_count" sum="Items"/>
+            </list>
+        </field>
+    </record>
+    <record id="report_search" model="ir.ui.view">
+        <field name="name">perf.live.report.search</field>
+        <field name="model">perf.live.report</field>
+        <field name="arch" type="xml">
+            <search string="Live Balance">
+                <field name="month"/>
+                <field name="account_id"/>
+                <filter name="profit_and_loss" string="Profit and Loss" domain="['|', ('account_type', '=like', 'income%'), ('account_type', '=like', 'expense%')]"/>
+                <group>
+                    <filter name="by_account" string="Account" context="{'group_by': 'account_id'}"/>
+                    <filter name="by_month" string="Month" context="{'group_by': 'month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="change_list" model="ir.ui.view">
+        <field name="name">perf.live.change.list</field>
+        <field name="model">perf.live.change</field>
+        <field name="arch" type="xml">
+            <list string="Changes">
+                <field name="happened_at"/>
+                <field name="uid"/>
+                <field name="origin"/>
+                <field name="move_name"/>
+                <field name="move_id" optional="hide"/>
+                <field name="month"/>
+                <field name="account_type" optional="hide"/>
+                <field name="account_id"/>
+                <field name="partner_id"/>
+                <field name="line_count"/>
+                <field name="debit" sum="Debit"/>
+                <field name="credit" sum="Credit"/>
+            </list>
+        </field>
+    </record>
+    <record id="change_search" model="ir.ui.view">
+        <field name="name">perf.live.change.search</field>
+        <field name="model">perf.live.change</field>
+        <field name="arch" type="xml">
+            <search string="Changes">
+                <field name="move_name"/>
+                <field name="account_id"/>
+                <field name="partner_id"/>
+                <field name="uid"/>
+                <filter name="outside_orm" string="Changed outside the ORM" domain="[('uid', '=', False)]"/>
+                <group>
+                    <filter name="by_entry" string="Entry" context="{'group_by': 'move_name'}"/>
+                    <filter name="by_user" string="User" context="{'group_by': 'uid'}"/>
+                    <filter name="by_origin" string="Origin" context="{'group_by': 'origin'}"/>
+                    <filter name="by_account" string="Account" context="{'group_by': 'account_id'}"/>
+                    <filter name="by_month" string="Month" context="{'group_by': 'month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="bookmark_list" model="ir.ui.view">
+        <field name="name">perf.live.bookmark.list</field>
+        <field name="model">perf.live.bookmark</field>
+        <field name="arch" type="xml">
+            <list string="Report Bookmarks" editable="top" decoration-danger="late_count &gt; 0" decoration-success="late_count == 0">
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                <field name="period_end" readonly="id" width="120px"/>
+                <field name="create_date" string="Bookmarked on" readonly="1"/>
+                <field name="create_uid" string="By" readonly="1"/>
+                <field name="late_count" width="120px"/>
+                <field name="late_profit" width="130px"/>
+                <button name="action_changes" type="object" string="What changed?" class="btn-link"/>
+                <button name="action_report" type="object" string="Report as sent" class="btn-link"/>
+            </list>
+        </field>
+    </record>
+    <record id="check_list" model="ir.ui.view">
+        <field name="name">perf.live.check.list</field>
+        <field name="model">perf.live.check</field>
+        <field name="arch" type="xml">
+            <list string="Checks" decoration-warning="difference_count &gt; 0">
+                <field name="create_date" string="Checked on"/>
+                <field name="since"/>
+                <field name="duration_ms"/>
+                <field name="difference_count"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_report" model="ir.actions.act_window">
+        <field name="name">Live Balance by Account</field>
+        <field name="res_model">perf.live.report</field>
+        <field name="view_mode">pivot,list</field>
+    </record>
+    <!-- A list, not a pivot, comes first: a pivot would load every partner at once. -->
+    <record id="partner_list" model="ir.ui.view">
+        <field name="name">perf.live.partner.report.list</field>
+        <field name="model">perf.live.partner.report</field>
+        <field name="arch" type="xml">
+            <list string="Receivable and Payable by Partner">
+                <field name="partner_id"/>
+                <field name="account_id"/>
+                <field name="month"/>
+                <field name="debit" sum="Debit"/>
+                <field name="credit" sum="Credit"/>
+                <field name="balance" sum="Balance"/>
+            </list>
+        </field>
+    </record>
+    <record id="partner_pivot" model="ir.ui.view">
+        <field name="name">perf.live.partner.report.pivot</field>
+        <field name="model">perf.live.partner.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Receivable and Payable by Partner" disable_linking="1">
+                <field name="account_type" type="row"/>
+                <field name="month" interval="year" type="col"/>
+                <field name="balance" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="partner_search" model="ir.ui.view">
+        <field name="name">perf.live.partner.report.search</field>
+        <field name="model">perf.live.partner.report</field>
+        <field name="arch" type="xml">
+            <search string="Receivable and Payable by Partner">
+                <field name="partner_id"/>
+                <field name="account_id"/>
+                <filter name="receivable" string="Receivable" domain="[('account_type', '=', 'asset_receivable')]"/>
+                <filter name="payable" string="Payable" domain="[('account_type', '=', 'liability_payable')]"/>
+                <group>
+                    <filter name="by_partner" string="Partner" context="{'group_by': 'partner_id'}"/>
+                    <filter name="by_month" string="Month" context="{'group_by': 'month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_partner_report" model="ir.actions.act_window">
+        <field name="name">Receivable and Payable by Partner</field>
+        <field name="res_model">perf.live.partner.report</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="domain">[('account_type', 'in', ('asset_receivable', 'liability_payable'))]</field>
+        <field name="context">{'search_default_receivable': 1, 'search_default_by_partner': 1}</field>
+    </record>
+    <record id="action_bookmark" model="ir.actions.act_window">
+        <field name="name">Report Bookmarks</field>
+        <field name="res_model">perf.live.bookmark</field>
+        <field name="view_mode">list</field>
+    </record>
+    <record id="action_change" model="ir.actions.act_window">
+        <field name="name">Changes</field>
+        <field name="res_model">perf.live.change</field>
+        <field name="view_mode">list,pivot</field>
+    </record>
+    <record id="action_check" model="ir.actions.act_window">
+        <field name="name">Checks</field>
+        <field name="res_model">perf.live.check</field>
+        <field name="view_mode">list</field>
+    </record>
+    <menuitem id="menu_root" name="Live Balance" parent="account.menu_finance_reports" sequence="90"/>
+    <menuitem id="menu_report" name="Balance by Account" parent="menu_root" action="action_report" sequence="1"/>
+    <menuitem id="menu_partner_report" name="Receivable and Payable by Partner" parent="menu_root" action="action_partner_report" sequence="2"/>
+    <menuitem id="menu_bookmark" name="Report Bookmarks" parent="menu_root" action="action_bookmark" sequence="3"/>
+    <menuitem id="menu_change" name="Changes" parent="menu_root" action="action_change" sequence="4"/>
+    <menuitem id="menu_check" name="Checks" parent="menu_root" action="action_check" sequence="5"/>
+</odoo>

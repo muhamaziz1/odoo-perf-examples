@@ -1,92 +1,137 @@
-# Article 6: a CQRS read model for Odoo 18
-
-> **Known defect (24 December 2026). Do not use this module.** It was never tested with two transactions
-> running at the same time, and it fails that test:
->
-> - an entry that commits while the sync cron runs can be missed: the total stays wrong and the queue is empty;
-> - two postings for the same partner and month block each other, and one of them fails and has to be retried;
-> - Merge Contacts and SQL updates change journal items without the queue seeing them, and after a partner is
->   changed in SQL the reconciliation still reports OK.
->
-> A replacement with a different design is being written. This version stays only until then.
+# Article 6: a CQRS read model for Odoo 18 that knows what changed
 
 Companion code for Part 6 of the series *Odoo Performance Optimization: From PostgreSQL Index
 to CQRS*. A teaching example, not a production module: read the article first.
 
-`perf_cqrs_readmodel` keeps posted debit and credit per company, partner, account type and month
-in its own table (`perf.partner.month`). Reports read that table instead of scanning
-`account_move_line`. Two layers keep it honest:
+`perf_live_balance` keeps posted debit and credit per company, account and month next to the journal,
+and per customer or supplier for receivable and payable accounts. Three things follow from how it does that:
 
-1. **A dirty-bucket queue.** Every create, write or unlink of a journal item that touches company,
-   partner, account, date, state or amounts records which buckets (company, partner, account type,
-   month) changed, before and after the change. A cron recomputes only those buckets.
-2. **A daily reconciliation.** It compares the read model with the journal per company, account
-   type and month and stores every difference it finds. Anything the queue could not see (a SQL
-   `DELETE`, a restored backup, a bug) shows up here.
+- the report equals the journal **at every moment**, also while people are posting and also when no
+  scheduled job has run;
+- you can **bookmark** a report on the day you send it, and later open it again exactly as it was;
+- for every bookmark you can ask **what changed since**: which entry, which amount, when, and who.
 
-A second sync mode, `watermark` (system parameter `perf_cqrs_readmodel.sync_mode`), follows only
-`write_date`. It is there to reproduce the trap described in the article: a deleted line has no
-`write_date`, so a bucket that disappears completely is never corrected, not even by a full
-re-sync from 1970. Do not use it for anything else.
+![Report bookmarks: October unchanged, November changed after it was sent](docs/bookmarks.png)
 
-## What it looks like
+![What changed: every journal item that went in or out of the November report since](docs/what-changed.png)
 
-The read model in Odoo (Invoicing or Accounting > Reporting > Read Model (CQRS) > Partner Month):
+Both screenshots come from the article's lab database: Odoo 18, 5,000,000 synthetic journal items.
 
-![Partner Month pivot: posted debit and credit per month and account type](docs/readmodel-pivot.png)
+## How it works, in four rules
 
-A reconciliation run that caught a journal entry of 555.55 deleted in SQL, which no ORM hook can see:
-
-![Reconciliation run with status MISMATCH and the difference per month and account type](docs/reconciliation-mismatch.png)
-
-Both screenshots come from the article's lab database: Odoo 18, 5,000,000 synthetic journal lines.
-
-## Install
-
-Requires Odoo 18 with `account`. No other dependency.
-
-```bash
-odoo-bin -d <db> --addons-path=<odoo addons>,<path to>/article-6-readmodel -i perf_cqrs_readmodel
-```
-
-Installing builds the read model once from the lines already posted (`post_init_hook`). On the
-article's 5,000,000 lines that rebuild took 80 to 92 seconds; plan the install accordingly.
-Uninstalling drops the tables and removes the module's system parameters (`uninstall_hook`).
-
-Menu: Invoicing or Accounting > Reporting > Read Model (CQRS). Partner Month (pivot, graph, list)
-and Reconciliation are visible to the Invoicing and Read-only accounting groups. Sync now,
-Reconcile now and Rebuild are for accounting managers.
-
-## Where to look
+1. **Posting only appends.** A statement-level trigger on `account_move_line` writes what went out
+   (minus) and what came in (plus) to `perf_live_pending`, in the same transaction as the journal
+   item. It never updates a total, so two people posting to the same account do not wait for each other.
+2. **The database records, not Python.** Merge Contacts and data fixes change journal items with plain
+   SQL. An ORM hook does not see them. The trigger does.
+3. **A report is the total plus what is still pending**, read in one statement. A scheduled job folds
+   the pending changes into the totals every five minutes, but the report does not depend on it.
+4. **Only one process folds**, so the change log has a true order. A bookmark is a number in that
+   order. The report "as sent" is today's total minus every change with a higher number.
 
 | File | What it shows |
 |---|---|
-| `models/account_move_line.py` | The hooks. `_write_multi` is overridden, not `write`, because the ORM flush calls `_write_multi` directly (`odoo/models.py:6801` in 18.0), so a hook on `write` misses changes made by computes and onchanges. `account_type` on a journal item is a related field that is not stored (`addons/account/models/account_move_line.py:286`), so the hook joins `account_account`. `unlink` marks the buckets before the rows disappear. |
-| `models/read_model.py` | `sync()`: takes the queued buckets with `DELETE ... RETURNING` (two cron runs cannot take the same bucket), deletes and re-inserts only those buckets. `rebuild()`: `TRUNCATE` and one `INSERT ... SELECT`. |
-| `models/reconciliation.py` | `reconcile()`: a `FULL JOIN` of the journal and the read model per company, account type and month; differences are stored as lines and logged as a warning. |
-| `data/ir_cron.xml` | Sync every 5 minutes, reconcile daily. Both intervals are placeholders: set them from your own measured sync time and the staleness the owner of the report accepts in writing. |
-| `security/` | Access rights and multi-company record rules. Rules on `account.move.line` do not protect a separate table, so the read model needs its own. |
+| `models/capture.py` | The trigger. Transition tables, one run per statement, and how it finds out who made the change without ever blaming the wrong person. |
+| `models/live_balance.py` | The tables, `PROJECTIONS` (which totals exist), `_compact()` (fold), `_trim()` (forget old changes). |
+| `models/live_report.py` | The reports: total plus pending, or total minus later changes. |
+| `models/bookmark.py` | "This is the report I sent": changes since, effect on profit, report as sent. |
+| `models/check.py` | The daily check against the journal. A difference is corrected by adding a change to the log, so the correction is visible too. |
+| `tests/` | Eleven tests, each in one transaction: merge contacts, merge accounts, deleted entries, plain SQL, trimming, company access. |
+| `scripts/concurrency_test.py` | What those tests cannot do: several people posting, editing and deleting at the same moment. |
+| `scripts/measure.py` | Measure it on a copy of your own database. |
 
-## What was tested, and what was not
+## Install
 
-On Odoo 18.0 and PostgreSQL 12.4, one laptop, synthetic data (5,000,000 posted journal items,
-50,000 partners). Raw numbers are in the article.
+Requires Odoo 18 with `account`. No other dependency. **Try it on a copy, not on production.**
 
-- New posting, change of partner and amount after reset to draft, ORM delete: the read model
-  matches the journal after sync.
-- Watermark mode: wrong after a delete; when the whole bucket disappears it stays wrong even after
-  a re-sync from 1970. Queue mode: correct in both cases.
-- A `DELETE` in SQL: the queue sees nothing, reconciliation reports the difference, a rebuild
-  repairs it.
-- Install on an empty database and on a database with posted entries, two upgrades in a row,
-  uninstall (no table or parameter left, posting still works).
-- Posting cost of the hook: about 1.5 ms per posted entry for the queue insert itself; the
-  difference in total posting time (p50 312 ms with the hook, 301 ms without) is within the noise.
-- Sync cost: a few hundred queued buckets take about a second; above roughly a thousand buckets
-  spread over many partners PostgreSQL switches to one sequential scan of the journal (11 to 23 s
-  in the lab), still well below a rebuild.
+```bash
+odoo-bin -d <db> --addons-path=<odoo addons>,<path to>/article-6-readmodel -i perf_live_balance
+```
 
-Not tested: PostgreSQL 16 or later, several companies with real data, concurrent cron runs on
-several workers, or a real chart of accounts with many account types.
+- Installing builds the totals once from everything already posted. **Nobody can post while that
+  runs** (24 to 31 seconds for 5,000,000 journal items in the lab), because PostgreSQL locks the
+  journal items while a trigger is created. Plan it for a quiet hour. An upgrade takes the same lock
+  for a much shorter time.
+- Entries that other people post while the install is starting can be missing from the first totals.
+  In a test with someone posting all the time, 90 journal items were. The daily check runs for the
+  first time right after the install and adds them: after it, the difference was zero.
+- Uninstalling removes the trigger, the tables and the parameter.
+
+Menu: Invoicing or Accounting > Reporting > Live Balance.
+
+| Scheduled job | Every | What it does |
+|---|---|---|
+| fold pending changes | 5 minutes | Keeps the pending table short, so that reports stay fast. Not needed for correctness. |
+| check against the journal | day | Compares every total with the journal and corrects what differs. |
+| forget old changes | day | Removes changes older than `perf_live_balance.keep_days` (system parameter, 400 when not set), but never one that a bookmark still needs. Delete old bookmarks to let the log shrink. |
+
+## Test it yourself
+
+```bash
+# eleven functional tests
+odoo-bin -d <test db> --addons-path=... --test-enable --test-tags /perf_live_balance --stop-after-init
+
+# several people at once, 50 seconds, on a test database (it writes test entries)
+python scripts/concurrency_test.py -c odoo.conf -d <test db> --test-database
+
+# reading, bookmarks, folding, checking, bulk insert: on a copy of your database, rolled back
+python scripts/measure.py -c odoo.conf -d <copy> --part read
+```
+
+In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front of the first command. Without it, the shell
+turns the test tag into a folder name and Odoo runs zero tests.
+
+## Use it for another report
+
+1. Every column you group by must be on the table you watch. The trigger sees one journal item, not
+   its invoice. A column of another table can only be joined when the report is read, as the account
+   type is here.
+2. Count before you add a total: rows in the journal divided by rows in the summary. The lab data gives
+   880 per account and month, and 14 for receivable and payable per partner. With the partner on every
+   account it was 2, and that is not a summary any more.
+3. The measure must be a sum or a count. An average is a sum divided by a count. "Largest invoice" or
+   "number of different customers" cannot be corrected with a plus and a minus.
+4. Add the column to the trigger, the log and the tables, add one line to `PROJECTIONS`, and run the
+   three commands above again.
+
+## Limits you should know
+
+- Totals are per month. A bookmark must end on the last day of a month.
+- Amounts are in the currency of each company. Do not add up companies with different currencies.
+- Changing the **type** of an account is not a change to a journal item. The log does not show it, and
+  the report "as sent" uses the type of today. When an account becomes receivable or payable, or stops
+  being so, the totals per partner follow at the next daily check. The totals per account stay right.
+- The user is empty when the change was made with plain SQL, Merge Contacts included. The program name
+  and the time are always there.
+- The log is not tamper-proof: whoever can write to the database can change it.
+- Record rules on journal items do not apply to a separate table. The module has its own rule per
+  company. If you restrict journal items further, you have to repeat that here.
+
+## What was tested
+
+Odoo 18.0 and PostgreSQL 16.11, one laptop, synthetic data (5,000,000 posted journal items in two
+companies). The numbers are in the article.
+
+- The eleven tests in `tests/`.
+- `concurrency_test.py` for 50 seconds: 617 comparisons with the journal while people were working,
+  383 of them with changes still pending, no difference; no posting had to be retried; 36 bookmarks
+  taken in between, all of them read back exactly as sent. (Taking a bookmark can be retried by Odoo
+  when it meets a fold: 7 times in that run.)
+- Install while entries were being posted, dump and restore, upgrade, uninstall (no table or trigger
+  left, posting works).
+
+Not tested: real data, a real company, a database with replication, more than one Odoo server.
+
+## The version before this one
+
+Until 24 December 2026 this folder held `perf_cqrs_readmodel`: a queue of totals to recompute, filled
+by ORM hooks. It passed all its tests, and it was wrong as soon as two people worked at the same time:
+
+- an entry that committed while the cron ran could be missed, and the total stayed wrong with an empty queue;
+- two postings for the same partner and month blocked each other, and one of them failed and had to be retried;
+- Merge Contacts and SQL updates were not seen, and after a partner was changed in SQL the reconciliation still said OK.
+
+It is still in the git history (commit `834a291`). Do not use it. If you installed it, uninstall it
+before you install this one.
 
 License: LGPL-3.
