@@ -6,8 +6,8 @@ Teaching examples, not production modules. Read the article first: the code show
 | Folder | Article | What it is |
 |---|---|---|
 | `article-4-matview/perf_matview_report` | Part 4: SQL Views and Materialized Views | Odoo 18 module: monthly posted totals per company from a PostgreSQL materialized view, with unique index, refresh cron, record rule and pivot/list menu |
-| `article-5-replica` | Part 5: Read replica | Configuration, a ten-step checklist and a two-container Docker lab (PostgreSQL 16 primary and standby) with the scripts used for the article's numbers. No module: see its README |
-| `article-6-readmodel/perf_cqrs_readmodel` | Part 6: CQRS read model | Odoo 18 module: posted totals per partner, account type and month in a separate table, kept in sync by a dirty-bucket queue and checked by a daily reconciliation. See its README |
+| `article-5-replica` | Part 5: Read replica | Configuration, a ten-step checklist and a two-container Docker lab (PostgreSQL 16 primary and standby) with the scripts used for the article's numbers, plus a log reader that estimates how much load a replica would take, before you have one. No module: see its README |
+| `article-6-readmodel/perf_cqrs_readmodel` | Part 6: CQRS read model | **Known defect, do not use: it gives wrong totals when two people post at the same time.** A replacement is being written. See its README |
 
 ## Article 4 module
 
@@ -26,6 +26,6 @@ What it demonstrates, and where:
 - `_cron_refresh()`: refreshes without blocking readers. The interval in `data/ir_cron.xml` (15 minutes) is a placeholder: set it from your own measured refresh time and the staleness the owner of the number accepts.
 - `security/security.xml`: the record rule. Rules on `account.move.line` do not apply inside the view, so the report model needs its own.
 
-Tested on Odoo 18.0 (fresh database; also with 5,000,000 posted journal lines, see the article): install, two consecutive upgrades, rebuild after a SELECT change, refresh after new posted entries (value changes only after refresh), and a user restricted to one company seeing only that company's rows. It was not tested on PostgreSQL 16 or later, nor with data volumes near the article's 5 million rows.
+Tested on Odoo 18.0 (fresh database; also with 5,000,000 posted journal lines, see the article): install, two consecutive upgrades, rebuild after a SELECT change, refresh after new posted entries (value changes only after refresh), and a user restricted to one company seeing only that company's rows. It was not tested on PostgreSQL 16 or later.
 
 License: LGPL-3.

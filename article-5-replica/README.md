@@ -10,6 +10,7 @@ Index to CQRS*. No Odoo module here: a replica is configuration, not code.
 | `odoo/odoo-replica.conf` | the two Odoo options, with the traps noted |
 | `scripts/check_replica.sql` | is it streaming, how far behind, are reports being cancelled |
 | `scripts/find_double_runs.sh` | find methods wrongly marked read-only (they run twice) |
+| `scripts/replica_share.py` | how much of your load would move to a replica, read from the Odoo log before you buy one |
 | `lab/` | a two-container lab (Docker) and the scripts used for the article's numbers |
 
 ## Checklist: ten steps
@@ -46,6 +47,35 @@ Index to CQRS*. No Odoo module here: a replica is configuration, not code.
     transaction while reports run, before and after. If nothing moved, the reads you care
     about may not go through a read-only method (custom controllers and buttons stay on the
     primary).
+
+## How much would move? Count before you buy
+
+As soon as `db_replica_host` is set, Odoo 18 ends every HTTP log line with the cursor the request used
+(`odoo/netsvc.py:104-106`): `ro` would go to the replica, `rw` stays on the primary, `ro->rw` was tried
+read-only and ran twice. The address may be the database server you already have, so you can measure this
+with no replica at all. On staging, or on production once `find_double_runs.sh` is clean:
+
+```bash
+python scripts/replica_share.py /var/log/odoo/odoo.log
+```
+
+Output from a small scripted session in the lab (one server, no replica):
+
+```
+cursor    requests    SQL seconds   share
+ro              48            1.8     22%
+rw              26            6.2     78%
+
+Stays on the primary, heaviest first:
+     2.8 s  /web/dataset/call_kw/account.move/create
+     2.1 s  /web/dataset/call_kw/account.move/action_post
+     0.9 s  /odoo
+     0.2 s  /websocket
+     0.1 s  /web/export/csv
+```
+
+The percentages are only that session's. Run it on a log of your own busy hours. It counts HTTP requests:
+scheduled actions always use the primary and are not in it.
 
 ## What it looks like
 

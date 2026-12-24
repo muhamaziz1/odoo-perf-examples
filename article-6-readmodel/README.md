@@ -1,5 +1,15 @@
 # Article 6: a CQRS read model for Odoo 18
 
+> **Known defect (24 December 2026). Do not use this module.** It was never tested with two transactions
+> running at the same time, and it fails that test:
+>
+> - an entry that commits while the sync cron runs can be missed: the total stays wrong and the queue is empty;
+> - two postings for the same partner and month block each other, and one of them fails and has to be retried;
+> - Merge Contacts and SQL updates change journal items without the queue seeing them, and after a partner is
+>   changed in SQL the reconciliation still reports OK.
+>
+> A replacement with a different design is being written. This version stays only until then.
+
 Companion code for Part 6 of the series *Odoo Performance Optimization: From PostgreSQL Index
 to CQRS*. A teaching example, not a production module: read the article first.
 
